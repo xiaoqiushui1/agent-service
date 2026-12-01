@@ -1,15 +1,19 @@
 from typing import Annotated
-from fastapi import APIRouter, Depends, Header,status,Response
+from fastapi import APIRouter, Depends, Header,status,Response,Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.infra.database import get_session
 from .schems import ChatThreadResponse, ChatThreadCreate
 from .service import ChatThreadService
 from uuid import UUID
 router = APIRouter(prefix="/api/v1/chat-threads", tags=["会话管理的接口"])
-
-
-def get_service(session: AsyncSession = Depends(get_session)):
-    return ChatThreadService(session)
+#初始化数据库操作的session和agent以及生成ChatThreadService类的对象
+def get_service(
+        request: Request,
+        session: AsyncSession = Depends(get_session)
+):     # 1.创建ChatThreadService,获取启动时的全局Agent
+    agent=request.app.state.agent
+    chatTheradservice=ChatThreadService(session, agent)
+    return chatTheradservice
 
 
 @router.post("", response_model=ChatThreadResponse)
