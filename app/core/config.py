@@ -34,17 +34,26 @@ class DatabaseSettings(EnvSettings):
     pool_recycle: int = Field(alias="DB_POOL_RECYCLE", default=1800)
 
 
-    @computed_field
-    @property
-    def url(self) -> str:
+
+    def _build_url(self,scheme: str) -> str:
         # 自动拼接URL路径
         return PostgresDsn.build(
-            scheme="postgresql+asyncpg",
+            scheme=scheme,
             host=self.host,
             port=self.port,
             username=self.user,
             password=self.password
         ).encoded_string()
+#用来打包方法成属性的两个注解
+    @computed_field
+    @property
+    def url(self) -> str:
+        return self._build_url("postgresql+asyncpg")
+
+    @computed_field
+    @property
+    def checkpoint_url(self) -> str:
+        return self._build_url("postgresql")
 
 class LLMSettings(EnvSettings):
     """模型相关配置"""
