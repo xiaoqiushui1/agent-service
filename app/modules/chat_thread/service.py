@@ -58,10 +58,13 @@ class ChatThreadService:
             user_id: int,
     ) -> None:
         async with self.session.begin():  # 开启事务
+            #1.查询会话，校验会话是否属于当前用户
             thread = await self.repository.find_owned(thread_id, user_id)
             if thread is None:
                 raise ChatThreadNotFoundError
-
+          #2.删除历史会话
+            await self.agent.checkpointer.adelete_thread(thread_id)
+          #3.删除会话
             await self.repository.delete(thread)
      #查询每个登录用户会话历史的service
     async def get_history(
@@ -80,7 +83,7 @@ class ChatThreadService:
 
         # 3.只保留用户消息和AI消息
         messages = []
-        for message in snapshot.values.get("messages", []):
+        for message in snapshot.values.get("messages", []):#字典里的get方法，若为空返回[]
             if isinstance(message, HumanMessage):
                 role = "user"
             elif isinstance(message, AIMessage):
@@ -92,7 +95,7 @@ class ChatThreadService:
                 messages.append(
                     ChatMessageResponse(
                         role=role,
-                        content=message.text,
+                        content=message.text,#message里的content的text,会话的内容
                     )
                 )
 
